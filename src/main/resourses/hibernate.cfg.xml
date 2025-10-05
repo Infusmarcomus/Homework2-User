@@ -9,7 +9,7 @@
         <property name="hibernate.connection.driver_class">org.postgresql.Driver</property>
         <property name="hibernate.connection.url">jdbc:postgresql://localhost:5432/postgres</property>
         <property name="hibernate.connection.username">postgres</property>
-        <property name="hibernate.connection.password">Artur132</property>
+        <property name="hibernate.connection.password">artur</property>
 
         <!-- === Connection Pool === -->
         <property name="hibernate.connection.pool_size">10</property>
@@ -31,8 +31,7 @@
             org.hibernate.transaction.JDBCTransactionFactory
         </property>
 
-        <!-- === entity Mappings === -->
+        <!-- === Entity Mappings === -->
         <mapping class="entity.User"/>
-
     </session-factory>
 </hibernate-configuration>

@@ -1,6 +1,8 @@
 package com.homework2;
 
+import dao.UserDAO;
 import org.hibernate.Session;
+import org.hibernate.SessionFactory;
 import service.UserService;
 import entity.User;
 import util.HibernateUtil;
@@ -10,23 +12,41 @@ import java.util.List;
 
 
 
+
 public class Main {
     private static final Scanner scanner = new Scanner(System.in);
     private static final UserService userService = new UserService();
 
     public static void main(String[] args) {
-        try{
+        SessionFactory sessionFactory = null;
+
+        try {
+            // Инициализация Hibernate
+            sessionFactory = HibernateUtil.getSessionFactory();
+
+            // Создаем UserDAO и внедряем зависимость
+            UserDAO userDao = new UserDAO();
+            userDao.setSessionFactory(sessionFactory);
+
+            // Тестируем подключение
+            long count = userDao.getUserCount();
+            System.out.println("Количество пользователей: " + count);
+
+            // Запускаем меню
             System.out.println("--- Меню пользователя ---");
-        showMainMenu();
+            showMainMenu();
+
+        } catch (Exception e) {
+            System.err.println("Ошибка при запуске приложения: " + e.getMessage());
+            e.printStackTrace();
         } finally {
-            HibernateUtil.shutdown(); //shutdown для корректного завершения hiber, лежит в классе hibernateutil, spring завершает автоматически
-            System.out.println("Hibernate закончил работу корректно");
+            // Закрываем SessionFactory в самом конце
+            if (sessionFactory != null && !sessionFactory.isClosed()) {
+                HibernateUtil.shutdown();
+                System.out.println("Hibernate закончил работу корректно");
+            }
         }
     }
-
-    private static final DateTimeFormatter formatter =
-            DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm:ss");
-
     private static void showMainMenu() {
         while (true) {
             System.out.println("\n--- ГЛАВНОЕ МЕНЮ ---");
@@ -160,16 +180,23 @@ public class Main {
 
     // ВСПОМОГАТЕЛЬНЫЕ МЕТОДЫ ДЛЯ ОТОБРАЖЕНИЯ
     private static void displayUserInfo(User user) {
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm:ss");
         System.out.println("\n--- ИНФОРМАЦИЯ О ПОЛЬЗОВАТЕЛЕ ---");
         System.out.println("ID: " + user.getId());
         System.out.println("Имя: " + user.getName());
         System.out.println("Email: " + user.getEmail());
         System.out.println("Возраст: " + (user.getAge() != null ? user.getAge() + " лет" : "не указан"));
         System.out.println("Дата регистрации: " + user.getCreated_at());
+        System.out.println("Последнее обновление: " +
+                (user.getUpdated_at() != null ? user.getUpdated_at().format(formatter) : "не указано"));
     }
+
 
     //Показать всех пользователей список, и если список пустой выдает false
     private static void displayUsersList(List<User> users) {
+
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
+        
         if (users.isEmpty()) {
             System.out.println("Пользователи не найдены");
             return;
@@ -178,10 +205,14 @@ public class Main {
         //Вывод пользователей
         System.out.println("\n--- СПИСОК ПОЛЬЗОВАТЕЛЕЙ (" + users.size() + ") ---");
         for (User user : users) {
+            String name = user.getName() != null ? user.getName() : "не указано";
+            String email = user.getEmail() != null ? user.getEmail() : "не указано";
+            Integer age = user.getAge() != null ? user.getAge() : 0;
             System.out.printf("ID: %d | Имя: %-15s | Email: %-20s  | Возраст: %2d%n | Дата регистрации: %s%n",
                     user.getId(), user.getName(), user.getEmail(), user.getAge(), user.getCreated_at().format(formatter));
         }
     }
+
     // Чисто ля проверки database postgresql или H2 память личная, какая юзается
     public static void checkDatabase() {
         try (Session session = HibernateUtil.getSessionFactory().openSession()) {

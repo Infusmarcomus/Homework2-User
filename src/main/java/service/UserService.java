@@ -1,12 +1,10 @@
 package service;
-
 import dao.UserDAO;
 import entity.User;
 
-
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
-
 /*
  * UserService - сервисный слой, содержащий бизнес-логику приложения
  * Отделяет презентационный слой (Main) от слоя доступа к данным (DAO)
@@ -19,8 +17,23 @@ public class UserService {
         this.userDAO = new UserDAO();
     }
 
+    //этот конструктор для тестов чтобы мок мог внедриться
+    public UserService(UserDAO userDAO) {
+        this.userDAO = userDAO;
+    }
     // 1. РЕГИСТРАЦИЯ ПОЛЬЗОВАТЕЛЯ
     public Long registerUser(String name, String email, Integer age) {
+        if (name == null || name.trim().isEmpty()) {
+            throw new IllegalArgumentException("Имя не может быть пустым");
+        }
+
+        if (email == null || email.trim().isEmpty()) {
+            throw new IllegalArgumentException("Email не может быть пустым");
+        }
+
+        if (!isValidEmail(email)) {
+            throw new IllegalArgumentException("Некорректный формат email");
+        }
         // Валидация входных данных
         validateUserData(name, email, age);
 
@@ -38,7 +51,9 @@ public class UserService {
         }
 
         return userId;
+
     }
+
 
     // 2. ПОИСК ПОЛЬЗОВАТЕЛЯ ПО ID
     public User findUserById(Long id) {
@@ -76,6 +91,9 @@ public class UserService {
         // Поиск пользователя
         User user = findUserById(userId);
 
+        String oldEmail = user.getEmail(); // ← сохраняем старый email для лога
+        LocalDateTime beforeUpdate = user.getUpdated_at(); // ← запоминаем время до обновления
+
         // Проверка что email не занят другим пользователем
         Optional<User> existingUser = userDAO.getUserByEmail(newEmail);
         if (existingUser.isPresent() && !existingUser.get().getId().equals(userId)) {
@@ -89,6 +107,11 @@ public class UserService {
         if (!updated) {
             throw new RuntimeException("Не удалось обновить email пользователя");
         }
+
+        // Логирование успешного обновления
+        System.out.println("✅ Email пользователя " + user.getName() + " обновлен: "
+                + oldEmail + " → " + newEmail);
+        System.out.println("🕐 Время обновления: " + user.getUpdated_at());
     }
 
     // 5. УДАЛЕНИЕ ПОЛЬЗОВАТЕЛЯ С ПОДТВЕРЖДЕНИЕМ
